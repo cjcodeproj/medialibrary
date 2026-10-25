@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 
 #
-# Copyright 2022 Chris Josephes
+# Copyright 2026 Chris Josephes
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -27,7 +27,7 @@
 import xml.etree.ElementTree as ET
 import xml.etree.ElementInclude as EI
 import os.path
-from os import chdir
+from contextlib import chdir
 import media.data.media
 from media.xml.namespaces import Namespaces
 
@@ -47,11 +47,11 @@ class Parser():
         real_path = os.path.realpath(in_filename)
         dir_name = os.path.dirname(real_path)
         base_name = os.path.basename(real_path)
-        chdir(dir_name)
-        self.file_count += 1
-        tree = ET.parse(base_name)
-        root = tree.getroot()
-        EI.include(root)
+        with chdir(dir_name):
+            self.file_count += 1
+            tree = ET.parse(base_name)
+            root = tree.getroot()
+            EI.include(root)
         xml_chunk = []
         for elem in root.findall('./media:media', Namespaces.ns):
             xml_chunk.append(media.data.media.Media(elem))
