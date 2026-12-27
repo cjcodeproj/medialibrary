@@ -54,6 +54,9 @@ $ export MEDIAPATH=~/xml/mediafiles
 $ python -m media.tools.movies.list
 ```
 
+Repositories can contain both plain XML and gzip-compressed XML files. Keep the media
+filename and append `.gz` to the extension, for example `film-dvd.xml.gz` or `album-record.xml.gz`.
+
 
 ## Building
 

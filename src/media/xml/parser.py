@@ -24,6 +24,7 @@
 
 '''Main parser class for XML files'''
 
+import gzip
 import xml.etree.ElementTree as ET
 import xml.etree.ElementInclude as EI
 import os.path
@@ -43,13 +44,16 @@ class Parser():
         self.object_count = 0
 
     def load_file(self, in_filename):
-        '''Load an XML file into the parser'''
+        '''Load a plain or gzipped XML file into the parser'''
         real_path = os.path.realpath(in_filename)
         dir_name = os.path.dirname(real_path)
         base_name = os.path.basename(real_path)
         with chdir(dir_name):
             self.file_count += 1
-            tree = ET.parse(base_name)
+            compressed = os.fsdecode(in_filename).endswith('.gz')
+            opener = gzip.open if compressed else open
+            with opener(base_name, 'rb') as source:
+                tree = ET.parse(source)
             root = tree.getroot()
             EI.include(root)
         xml_chunk = []
