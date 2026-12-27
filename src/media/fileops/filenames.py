@@ -31,10 +31,11 @@ import re
 
 class FilenameMatches():
     '''Static data on filename matches'''
+    _XML_SUFFIX = r"\.xml(?:\.gz)?$"
+    _MEDIA_SUFFIX = r"(-[\d+])?" + _XML_SUFFIX
     Movie_Media = re.compile("-(dvd|bluray|bluray3d|ultrahd|vhs)" +
-                             "(-[\\d+])?\\.xml$")
-    Music_Media = re.compile("-(audiocd|record)" + "(-[\\d+])?\\.xml$")
+                             _MEDIA_SUFFIX)
+    Music_Media = re.compile("-(audiocd|record)" + _MEDIA_SUFFIX)
     All_Media = re.compile("-(dvd|bluray|bluray3d|ultrahd|vhs|" +
-                           "audiocd|record)" +
-                           "(-[\\d+])?\\.xml$")
-    All_Xml = re.compile("\\.xml$")
+                           "audiocd|record)" + _MEDIA_SUFFIX)
+    All_Xml = re.compile(_XML_SUFFIX)
