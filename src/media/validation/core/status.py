@@ -196,7 +196,8 @@ class MediaStatus(AbstractStatus):
         out = ''
         for con_status in self.contents:
             line_count = 1
-            out += f"\nContent: {con_status.item.title!s:55} {'(Movie)'}\n" + \
+            item = con_status.item
+            out += f"\nContent: {item.title!s:55} ({type(item).__name__})\n" + \
                    f"{'-'*72}\n" + \
                    MediaStatus.rep_test_header()
             cfc = 0
