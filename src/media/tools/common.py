@@ -35,12 +35,12 @@ from media.fileops.filenames import FilenameMatches
 # Loader module reads in the discovered files
 
 
-def load_media_dev(in_path):
-    '''Identify suitable files and load them up'''
+def load_media_dev(in_path, medium_type=None):
+    '''Load media, optionally restricted to one medium type.'''
     repo = media.fileops.repo.Repo(in_path)
     repo.scan()
     repo.load(FilenameMatches.All_Media)
-    return repo.media
+    return repo.get_media(medium_type)
 
 
 def load_movies(in_path):
