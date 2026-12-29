@@ -302,5 +302,66 @@ class TestKeywordInputValidation3(unittest.TestCase):
         self.assertEqual(len(self.keywords.all()), 0)
 
 
+class TestInvalidKeywords(unittest.TestCase):
+    """Invalid values fail individually without losing other keywords."""
+
+    def test_empty_generic(self):
+        """Reject both missing and whitespace-only text."""
+        for xml in (CASE3, CASE5):
+            with self.subTest(xml=xml), self.assertRaises(ValueError):
+                GenericKeyword(ET.fromstring(xml)[0])
+
+    def test_invalid_proper_noun(self):
+        """Require one recognized noun with a usable value."""
+        invalid = (
+            '', '<other>unknown</other>', '<thing> </thing>', '<art/>',
+            '<entity>!</entity>', '<group/>', '<person><gn/></person>',
+            '<place><ci/></place>', '<person/>',
+            '<thing>A</thing><event>B</event>',
+        )
+        for noun in invalid:
+            xml = f'''
+                <properNoun xmlns="http://vectortron.com/xml/media/movie">
+                  {noun}
+                </properNoun>'''
+            with self.subTest(noun=noun), self.assertRaises(ValueError):
+                ProperNounKeyword(ET.fromstring(xml))
+
+    def test_skip_invalid_keywords(self):
+        """Keep valid neighbors and apply group overrides to both types."""
+        keywords = Keywords(ET.fromstring('''
+            <keywords xmlns="http://vectortron.com/xml/media/movie">
+              <properNoun/>
+              <generic>  baseball  </generic>
+              <group collection="sports" relevance="1">
+                <generic collection="other" relevance="4">pitcher</generic>
+                <generic/>
+                <properNoun><art/></properNoun>
+                <properNoun><person><pcn>Babe Ruth</pcn></person></properNoun>
+              </group>
+              <generic relevance="bad">invalid</generic>
+              <properNoun><thing>Home plate</thing></properNoun>
+            </keywords>'''))
+        self.assertEqual(
+            [(str(kw), kw.pool, kw.relevance) for kw in keywords.all()],
+            [('Babe Ruth', 'sports', 1), ('pitcher', 'sports', 1),
+             ('baseball', 'generic', 3), ('Home plate', 'generic', 3)])
+
+    def test_invalid_relevance(self):
+        """An invalid group score should not replace valid child scores."""
+        keywords = Keywords(ET.fromstring('''
+            <keywords xmlns="http://vectortron.com/xml/media/movie">
+              <group relevance="bad">
+                <generic relevance="0">too low</generic>
+                <generic relevance="6">too high</generic>
+                <generic relevance="5">baseball</generic>
+                <properNoun><person><pgn>Joe</pgn></person></properNoun>
+              </group>
+            </keywords>'''))
+        self.assertEqual(
+            [(str(kw).strip(), kw.relevance) for kw in keywords.all()],
+            [('Joe', 3), ('baseball', 5)])
+
+
 if __name__ == '__main__':
     unittest.main()
