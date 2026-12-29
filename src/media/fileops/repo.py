@@ -91,6 +91,22 @@ class Repo():
                 if con_obj not in self.content:
                     self.content.append(con_obj)
 
+    def get_media(self, medium_type=None):
+        """Return media matching the device or legacy release type."""
+        if medium_type is None:
+            return self.media
+        out = []
+        for item in self.media:
+            medium = item.medium
+            if not medium:
+                continue
+            if medium.device:
+                if medium.device.type_name == medium_type:
+                    out.append(item)
+            elif medium.release and medium.release.type == medium_type:
+                out.append(item)
+        return out
+
     def get_movies(self):
         '''
         Extract all content objects that are the Movie class.

@@ -12,10 +12,8 @@ SYNOPSIS
 
 ::
 
-  python -m media.tools.media.list [-h] [--mediapath MEDIAPATH] [--random RANDOM]
-         [--group none|alphabetical|decade|genre]
-         [--sort title|year|runtime]
-         [--stats | --no-stats]
+  python -m media.tools.media.list [-h] [--mediapath MEDIAPATH]
+         [--medium TYPE] [--random RANDOM]
 
 DESCRIPTION
 -----------
@@ -28,6 +26,11 @@ OPTIONS
 
 ``--mediapath``
     Path to scan for media files
+
+``--medium TYPE``
+    List only the specified medium type. For example, use ``--medium ultrahd``
+    for Ultra HD releases. Type names are case-insensitive. Use ``--help``
+    to see the available types. Filtering takes place before random sampling.
 
 ``--random [integer]``
     Instead of full output, present a random subset of data

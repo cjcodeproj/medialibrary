@@ -74,10 +74,11 @@ Created: 2021-06-28
 ### Media List
 
 ```
-python -m media.tools.media.list [--random (int)] [--mediapath (path)]
+python -m media.tools.media.list [--medium (type)] [--random (int)] [--mediapath (path)]
 ```
 
-Provides a list of physical media.
+Provides a list of physical media. Use `--medium ultrahd` to list only Ultra HD
+releases. With `--random`, the sample is drawn from the matching releases.
 
 ```
 $ python -m media.tools.media.list --random 5

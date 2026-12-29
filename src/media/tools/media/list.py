@@ -31,6 +31,8 @@ List out all physical media, one per line.
 import os
 import argparse
 import media.fmt.text.media
+from media.data.media.medium.device import MediumDeviceMap
+from media.data.media.medium.release import FormalType
 from media.general.sorting.organizer import Organizer
 from media.tools.common import load_media_dev
 
@@ -58,13 +60,16 @@ def prep_list(in_movies):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Simple media list.')
     parser.add_argument('--mediapath', help='path of media library')
+    types = MediumDeviceMap.f_map.keys() | FormalType.f_map.keys()
+    parser.add_argument('--medium', type=str.lower, choices=sorted(types),
+                        help='only list this medium type, e.g. ultrahd')
     parser.add_argument('--random', type=int, help='print X random entries')
     args = parser.parse_args()
 
     mediapath = args.mediapath or os.environ['MEDIAPATH']
     if not mediapath:
         parser.print_help()
-    devices = load_media_dev(mediapath)
+    devices = load_media_dev(mediapath, args.medium)
     if args.random:
         chunks = prep_list(Organizer.get_random_sample(devices, args.random))
     else:
