@@ -31,6 +31,7 @@ Run simple validation tests against the movies, report any incomplete data.
 
 import argparse
 import os
+from collections import defaultdict
 from datetime import datetime
 from media.data.media.medium import get_medium_type
 from media.general.sorting.organizer import Organizer
@@ -76,6 +77,25 @@ def output_details(filtered_list):
     '''
     for sample_i in filtered_list:
         print(sample_i.status.report())
+
+
+def output_test_summary(in_results):
+    '''
+    Report passes and runs per test across all media and their contents.
+    '''
+    tallies = defaultdict(Tally)
+    for result in in_results:
+        for status in (result.status, *result.status.contents):
+            for test in status.test_results:
+                if not test.skipped:
+                    tallies[test.name].add_result_tally(test)
+
+    if not tallies:
+        print("\nNo tests run.")
+        return
+    print(f"\n{'Test':40s} Passed/Run")
+    for name, tally in sorted(tallies.items()):
+        print(f"{name:40s} {tally.passed}/{tally.run}")
 
 
 def output_timestamp(in_start_time):
@@ -186,6 +206,8 @@ if __name__ == '__main__':
                         help='show record details')
     parser.add_argument('--stats', action='store_true',
                         help='report statistics')
+    parser.add_argument('--test-summary', action='store_true',
+                        help='show passes and runs per test for all media')
     args = parser.parse_args()
     mediapath = args.mediapath or os.environ['MEDIAPATH']
     if not mediapath:
@@ -206,3 +228,5 @@ if __name__ == '__main__':
         output_details(filtered_results)
     if args.stats:
         output_stats(start_time, results, filtered_results)
+    if args.test_summary:
+        output_test_summary(results)

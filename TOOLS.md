@@ -129,13 +129,27 @@ Contents > Movies
 ```
 python -m media.tools.media.validate [--level {1-5}] [--filter {passing,failed,none}]
                                      [--list/--no-list]  [--details/--no-details] [--stats]
-                                     [--random (int)] [--mediapath (path)]
+                                     [--random (int)] [--mediapath (path)] [--test-summary]
 ```
 
 Runs validation tests against media.
 
+Use `--test-summary` to append a report of passes over runs for each test.
+It includes checks on the media and on each content item. Skipped checks
+do not count as runs. The report covers the entire library even when
+`--filter` or `--random` limits the records displayed.
+
 ```
-$ python -m media.tools.movies.validate
+$ python -m media.tools.media.validate --no-list --test-summary
+
+Test                                     Passed/Run
+media.title                              200/200
+...
+movie.technical.runtime.value            190/200
+```
+
+```
+$ python -m media.tools.media.validate --details --stats
 ...
 Media                                    Type       Score      Run/Skip Pass/Fail Faults
 ---------------------------------------- ---------- ---------- -------- --------- ------
