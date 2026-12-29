@@ -3,6 +3,7 @@ medialibrary CHANGELOG
 
 ## CURRENT
 
+ - [medialibrary-293](https://github.com/cjcodeproj/medialibrary/issues/293) Create URI and HREF ID from movie title
  - [medialibrary-284](https://github.com/cjcodeproj/medialibrary/issues/284) Parser class uses a chdir
  - [medialibrary-289](https://github.com/cjcodeproj/medialibrary/issues/289) Create a test program to dump unique ids
  - [medialibrary-287](https://github.com/cjcodeproj/medialibrary/issues/287) Directory path derived from movie title

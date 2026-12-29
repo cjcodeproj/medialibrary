@@ -50,6 +50,8 @@ CASE1 = '''<?xml version='1.0'?>
 
 RESULT1 = 'b/baa/baseball_drama-2013-6fcf36f96f284245'
 
+RESULTHREF1 = 'b-baa-baseball_drama-2013-6fcf36f96f284245'
+
 CASE2 = '''<?xml version='1.0'?>
 <movie xmlns='http://vectortron.com/xml/media/movie'>
  <title>Mandy &amp; Sandy</title>
@@ -221,6 +223,24 @@ class TestMovieDirPathCase(unittest.TestCase):
         movie = Movie(xmlroot)
         path = MovieDirPath.build_path(movie)
         self.assertEqual(path, RESULT7)
+
+    def test_movie_uri_string(self):
+        '''
+        Test a regular title string returned as a relative url.
+        '''
+        xmlroot = ET.fromstring(CASE1)
+        movie = Movie(xmlroot)
+        path = MovieDirPath.build_uri(movie)
+        self.assertEqual(path, RESULT1)
+
+    def test_movie_href_id_string(self):
+        '''
+        Test a regular title string returned as a href ID.
+        '''
+        xmlroot = ET.fromstring(CASE1)
+        movie = Movie(xmlroot)
+        path = MovieDirPath.build_hrefid(movie)
+        self.assertEqual(path, RESULTHREF1)
 
 
 if __name__ == '__main__':
