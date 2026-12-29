@@ -30,7 +30,16 @@ Keywords module
 # pylint: disable=consider-using-dict-items
 
 from media.data.nouns import Art, Noun, PersonalName, Place, Group, Entity
+from media.general.stringtools import StringTransform
 from media.xml.namespaces import Namespaces
+
+
+def _relevance(value):
+    """Parse a keyword or group relevance score."""
+    score = int(value)
+    if not 1 <= score <= 5:
+        raise ValueError('Keyword relevance must be between 1 and 5')
+    return score
 
 
 class Keywords():
@@ -38,7 +47,8 @@ class Keywords():
     Main container object for a list of keyword objects
     Main container class is a hash table of arrays, which can get tricky.
 
-    Keywords are either GenericKeyword objects, or ProperNoun objects.
+    Keywords are either GenericKeyword or ProperNounKeyword objects.
+    Invalid keywords are skipped individually, including within groups.
 
     Every keyword has an integer relevance value to signify importance.
     The values range from 1 (most important) to 5 (least important) with
@@ -78,23 +88,27 @@ class Keywords():
 
     def _process(self, in_kw_element):
         for child in in_kw_element:
-            tname = Namespaces.ns_strip(child.tag)
-            if tname == 'generic':
-                self._add_single_kw(child)
-            elif tname == 'properNoun':
-                self._add_proper_noun(child)
-            elif tname == 'group':
+            if Namespaces.ns_strip(child.tag) == 'group':
                 self._add_group(child)
+            else:
+                self._add_keyword(child)
 
-    def _add_single_kw(self, child):
-        if child.text:
-            if child.text.strip() != '':
-                gen_kw = GenericKeyword(child)
-                self._add_to_pool(gen_kw)
-
-    def _add_proper_noun(self, child):
-        prn_kw = ProperNounKeyword(child)
-        self._add_to_pool(prn_kw)
+    def _add_keyword(self, child, pool=None, relevance=None):
+        tname = Namespaces.ns_strip(child.tag)
+        try:
+            if tname == 'generic':
+                keyword = GenericKeyword(child)
+            elif tname == 'properNoun':
+                keyword = ProperNounKeyword(child)
+            else:
+                return
+        except ValueError:
+            return
+        if pool:
+            keyword.pool = pool
+        if relevance is not None:
+            keyword.relevance = relevance
+        self._add_to_pool(keyword)
 
     def _add_to_pool(self, kw_object):
         pool = kw_object.pool
@@ -104,30 +118,16 @@ class Keywords():
             self.pools[pool] = [kw_object]
 
     def _add_group(self, group_element):
-        pool = None
+        pool = group_element.get('collection')
         relevance = None
-        if 'collection' in group_element.attrib:
-            pool = group_element.attrib['collection']
         if 'relevance' in group_element.attrib:
-            relevance = int(group_element.attrib['relevance'])
+            try:
+                relevance = _relevance(group_element.get('relevance'))
+            except ValueError:
+                # Keep each keyword's own score if the override is invalid.
+                pass
         for child in group_element:
-            tname = Namespaces.ns_strip(child.tag)
-            if tname == 'generic':
-                if child.text:
-                    if child.text.strip() != '':
-                        gen_kw = GenericKeyword(child)
-                        if pool:
-                            gen_kw.pool = pool
-                        if relevance:
-                            gen_kw.relevance = relevance
-                        self._add_to_pool(gen_kw)
-            if tname == 'properNoun':
-                prn_kw = ProperNounKeyword(child)
-                if pool:
-                    prn_kw.pool = pool
-                if relevance:
-                    prn_kw.relevance = relevance
-                self._add_to_pool(prn_kw)
+            self._add_keyword(child, pool, relevance)
 
 
 class AbstractKeyword():
@@ -135,6 +135,8 @@ class AbstractKeyword():
     Parent class that both GenericKeyword and ProperNounKeyword inherit from
     '''
     def __init__(self, in_element):
+        if in_element is None:
+            raise ValueError('Missing keyword element')
         self.value = ''
         self.sort_value = ''
         self.type = ''
@@ -146,7 +148,7 @@ class AbstractKeyword():
 
     def _process_attributes(self, in_element):
         if 'relevance' in in_element.attrib:
-            self.relevance = int(in_element.attrib['relevance'])
+            self.relevance = _relevance(in_element.attrib['relevance'])
         if 'collection' in in_element.attrib:
             self.pool = in_element.attrib['collection']
         if 'clarification' in in_element.attrib:
@@ -203,7 +205,9 @@ class GenericKeyword(AbstractKeyword):
     '''
     def __init__(self, in_element):
         super().__init__(in_element)
-        self.value = in_element.text.strip()
+        self.value = (in_element.text or '').strip()
+        if not self.value:
+            raise ValueError('Missing generic keyword text')
         self.sort_value = self.value.casefold()
         self.type = 'generic'
 
@@ -212,35 +216,37 @@ class GenericKeyword(AbstractKeyword):
 
 
 class ProperNounKeyword(AbstractKeyword):
-    '''
-    Proper name keyword, which is tricker, because there is
-    an embedded pproper noun inside the element that has to
-    be accounted for, alongside the attributes of the
-    keyword properNoun element.
-    '''
+    """A keyword containing a single proper noun."""
+
+    _noun_types = {
+        'thing': Noun, 'event': Noun, 'person': PersonalName, 'place': Place,
+        'group': Group, 'entity': Entity, 'art': Art,
+    }
+
     def __init__(self, in_element):
         super().__init__(in_element)
         self.type = 'properNoun'
-        self._process(in_element)
-        self.sort_value = str(self.value.sort_value).casefold()
+        if len(in_element) != 1:
+            raise ValueError('Expected a single proper noun')
+        child = in_element[0]
+        self.tagtype = Namespaces.ns_strip(child.tag)
+        noun_type = self._noun_types.get(self.tagtype)
+        if noun_type is None:
+            raise ValueError(f'Unknown proper noun: {self.tagtype}')
+        if noun_type in (PersonalName, Place):
+            if any(not (part.text or '').strip() for part in child):
+                raise ValueError('Empty proper noun component')
+        elif noun_type in (Group, Entity):
+            # These nouns need a word after punctuation is removed for sorting.
+            if not StringTransform.no_punc(child.text).strip():
+                raise ValueError('Missing sortable name')
+        elif not (child.text or '').strip():
+            raise ValueError('Missing proper noun text')
 
-    def _process(self, in_element):
-        if in_element is not None:
-            child = in_element[0]
-            tagname = Namespaces.ns_strip(child.tag)
-            self.tagtype = tagname
-            if tagname in ['thing', 'event']:
-                self.value = Noun(child)
-            elif tagname == 'person':
-                self.value = PersonalName(child)
-            elif tagname == 'place':
-                self.value = Place(child)
-            elif tagname == 'group':
-                self.value = Group(child)
-            elif tagname == 'entity':
-                self.value = Entity(child)
-            elif tagname == 'art':
-                self.value = Art(child)
+        self.value = noun_type(child)
+        if not str(self.value).strip():
+            raise ValueError('Empty proper noun')
+        self.sort_value = self.value.sort_value.casefold()
 
     def detail(self):
         return self.type + '/' + self.tagtype + '/' + str(self.value)
