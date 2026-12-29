@@ -24,6 +24,7 @@
 
 '''Classes and subroutines for media display.'''
 
+from media.data.media.contents.movie import Movie
 from media.data.media.medium.device import MediumDeviceMap
 from media.data.media.medium.release import FormalType
 from media.fmt.text.basics import (hdr_list,
@@ -190,9 +191,12 @@ class BriefEntry():
 
     def contents_rep(self):
         '''Report on the contents within the media object.'''
+        movies = [item for item in self.media.contents if isinstance(item, Movie)]
+        if not movies:
+            return ''
         out = "Contents > Movies\n\n"
         out += MovieEntry.header_line()
-        for con in self.media.contents:
+        for con in movies:
             entry = MovieEntry(con)
             out += f"{entry!s}"
         return out
